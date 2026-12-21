@@ -3,10 +3,10 @@
 ## Project Title
 **SecureVault API — Cloud-Based Secure Data Protection System**
 
-- **Intern Name:** `<YOUR_FULL_NAME>`
+- **Intern Name:** Neelagiri Chandrika
 - **GitHub Repository:** https://github.com/neelagirichandrika/task2
-- **Live AWS URL (if deployed):** `<YOUR_HTTPS_DEPLOYMENT_URL_OR_LOCAL_ONLY_NOTE>`
-- **Submission Date:** `<DATE>`
+- **Live AWS URL (if deployed):** `<DEPLOY_VIA_docs/AWS_DEPLOYMENT.md_AND_PASTE_URL_HERE>`
+- **Submission Date:** 2026-12-21
 
 ---
 

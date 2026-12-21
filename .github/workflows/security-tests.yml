@@ -1,0 +1,52 @@
+name: Security Tests & Checks
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  security-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate ephemeral CI test secrets
+        run: |
+          python -c "
+          import base64, os, secrets
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write('DATABASE_URL=sqlite+pysqlite:///:memory:\n')
+              f.write('AES_MASTER_KEY=' + base64.b64encode(secrets.token_bytes(32)).decode() + '\n')
+              f.write('JWT_SECRET_KEY=' + secrets.token_urlsafe(48) + '\n')
+          "
+
+      - name: Run automated security test suite
+        run: pytest -v
+
+      - name: Run SQL injection defense comparison script
+        run: python -m scripts.demo_sqli_defense
+
+      - name: Validate Docker Compose YAML files
+        run: |
+          python -c "
+          import yaml
+          for name in ('docker-compose.yml', 'docker-compose.prod.yml'):
+              yaml.safe_load(open(name, encoding='utf-8'))
+          print('Compose files valid.')
+          "
