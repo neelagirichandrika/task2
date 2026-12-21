@@ -1,0 +1,36 @@
+# Never bake secrets or local credentials into Docker images!
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Version control & local environments
+.git
+.gitignore
+.venv
+venv
+env
+
+# Python caches & tests
+__pycache__
+*.py[cod]
+.pytest_cache
+.coverage
+htmlcov
+tests
+scripts
+
+# Data, logs, editor files, docs
+postgres_data
+*.db
+*.sqlite3
+*.log
+logs
+.vscode
+.idea
+README.md
+Dockerfile
+docker-compose.yml
+.dockerignore

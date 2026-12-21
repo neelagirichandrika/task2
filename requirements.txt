@@ -1,0 +1,20 @@
+# Web framework & ASGI server
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+
+# Database ORM & PostgreSQL driver (psycopg v3)
+sqlalchemy>=2.0.35
+psycopg[binary]>=3.2.0
+
+# Input validation & environment configuration
+pydantic[email]>=2.9.0
+pydantic-settings>=2.5.0
+
+# Security libraries
+argon2-cffi>=23.1.0
+cryptography>=43.0.0
+PyJWT>=2.9.0
+
+# Testing & HTTP client (used in Phase 9 security tests)
+pytest>=8.3.0
+httpx>=0.27.0

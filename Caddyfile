@@ -1,0 +1,21 @@
+# Reverse proxy with automatic HTTPS/TLS (Phase 11 AWS deployment)
+# Replace {$DOMAIN_NAME} in .env with your domain (e.g. api.yourdomain.com)
+# or DuckDNS hostname (e.g. securevault-demo.duckdns.org).
+# Caddy automatically obtains and renews Let's Encrypt TLS certificates!
+
+{$DOMAIN_NAME} {
+    encode gzip
+
+    # Forward traffic privately to the FastAPI container on the internal Docker network
+    reverse_proxy api:8000
+
+    # Extra defense-in-depth proxy headers
+    header {
+        -Server
+    }
+
+    # Prevent oversized request body abuse
+    request_body {
+        max_size 2MB
+    }
+}
