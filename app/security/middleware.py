@@ -97,8 +97,21 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         response.headers["X-XSS-Protection"] = "0"
 
         # Prevent browsers/proxies from caching decrypted secrets or tokens
-        if not safe_path.startswith(("/docs", "/redoc", "/openapi.json")):
+        if not safe_path.startswith(("/docs", "/redoc", "/openapi.json", "/static/")):
             response.headers["Cache-Control"] = "no-store"
+
+        # Apply strict CSP on the dashboard UI without breaking Swagger UI CDN assets
+        if safe_path == "/" or safe_path.startswith("/static/"):
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; "
+                "script-src 'self'; "
+                "style-src 'self'; "
+                "img-src 'self' data:; "
+                "connect-src 'self'; "
+                "frame-ancestors 'none'; "
+                "base-uri 'self'; "
+                "form-action 'self'"
+            )
 
         # Send HSTS only in production (behind HTTPS/TLS)
         if get_settings().environment.lower() == "production":

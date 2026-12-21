@@ -14,10 +14,12 @@ Integrates all security layers:
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import SQLAlchemyError
 
 from app import models  # noqa: F401 - Ensures models are registered before create_all
@@ -106,6 +108,16 @@ app.include_router(auth_router.router)
 app.include_router(secrets_router.router)
 app.include_router(sharing_router.router)
 app.include_router(audit_router.router)
+
+# Serve the SecureVault web dashboard (vanilla HTML/CSS/JS, strict CSP, no CDN)
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def dashboard_index() -> FileResponse:
+    """Serve the SecureVault Cloud Security Dashboard UI."""
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health", tags=["System"])

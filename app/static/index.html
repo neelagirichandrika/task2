@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureVault — Cloud Security Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">SV</div>
+        <div>
+          <div class="brand-name">SecureVault</div>
+          <div class="brand-sub">Cloud Security Dashboard</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <button class="nav-btn active" data-tab="overview">Overview</button>
+        <button class="nav-btn" data-tab="vault">Encrypted Vault</button>
+        <button class="nav-btn" data-tab="sharing">Capability Sharing</button>
+        <button class="nav-btn" data-tab="audit">Audit Logs</button>
+        <button class="nav-btn" data-tab="account">Account / Auth</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="health-pill" id="health-pill">
+          <span class="dot dot-warn" id="health-dot"></span>
+          <span id="health-text">Checking API…</span>
+        </div>
+        <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">Open Swagger UI (/docs)</a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Security Overview</h1>
+          <p class="muted" id="page-subtitle">Real-time view of SecureVault API protections and encrypted vault operations.</p>
+        </div>
+        <div class="user-bar" id="user-bar">
+          <span class="badge badge-muted" id="user-status">Not signed in</span>
+          <button class="btn btn-secondary btn-sm hidden" id="logout-btn" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- TAB: Overview -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="grid-3">
+          <div class="card stat-card">
+            <div class="stat-label">API &amp; Database</div>
+            <div class="stat-value" id="stat-health">—</div>
+            <div class="stat-meta" id="stat-version">Checking PostgreSQL…</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">My Encrypted Secrets</div>
+            <div class="stat-value" id="stat-secrets">—</div>
+            <div class="stat-meta">Protected with AES-256-GCM + AAD</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-label">My Audit Events</div>
+            <div class="stat-value" id="stat-events">—</div>
+            <div class="stat-meta">Zero passwords, keys, or plaintext logged</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Active Defense-in-Depth Controls</h2>
+            <ul class="check-list">
+              <li><span class="badge badge-ok">ACTIVE</span> <strong>Argon2id Password Hashing</strong> — Memory-hard per-user salted hashes.</li>
+              <li><span class="badge badge-ok">ACTIVE</span> <strong>AES-256-GCM + AAD</strong> — Unique 96-bit nonce &amp; owner/record binding.</li>
+              <li><span class="badge badge-ok">ACTIVE</span> <strong>Parameterized SQL Queries</strong> — SQLAlchemy bound variables + escaped wildcards.</li>
+              <li><span class="badge badge-ok">ACTIVE</span> <strong>Capability-Code Sharing</strong> — 256-bit CSPRNG tokens stored only as SHA-256 hashes.</li>
+              <li><span class="badge badge-ok">ACTIVE</span> <strong>HTTP Hardening &amp; Rate Limit</strong> — Strict CSP, nosniff, DENY framing, redacted logs.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h2>Quick Demo Actions</h2>
+            <p class="muted">JWT tokens are kept strictly in JavaScript memory (never written to <code>localStorage</code>) and clear immediately on reload or sign-out.</p>
+            <div class="btn-row">
+              <button class="btn btn-primary" data-jump="account" type="button">Sign in / Register</button>
+              <button class="btn btn-secondary" data-jump="vault" type="button">Open Encrypted Vault</button>
+              <button class="btn btn-secondary" data-jump="sharing" type="button">Redeem Capability Code</button>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="refresh-health-btn" type="button">Refresh Health Status</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: Account / Auth -->
+      <section class="tab-panel" id="tab-account">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Sign In</h2>
+            <form id="login-form" class="form">
+              <label>Email
+                <input type="email" id="login-email" required placeholder="alice@example.com" autocomplete="email" />
+              </label>
+              <label>Password
+                <input type="password" id="login-password" required placeholder="Your password" autocomplete="current-password" />
+              </label>
+              <button class="btn btn-primary" type="submit">Authenticate (Argon2id + JWT)</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Create Account</h2>
+            <form id="register-form" class="form">
+              <label>Full Name
+                <input type="text" id="reg-name" required minlength="2" maxlength="120" placeholder="Alice Tester" />
+              </label>
+              <label>Email
+                <input type="email" id="reg-email" required placeholder="alice@example.com" />
+              </label>
+              <label>Password (min 10 chars, upper, lower, digit, symbol)
+                <input type="password" id="reg-password" required minlength="10" maxlength="128" placeholder="StrongPass!123" autocomplete="new-password" />
+              </label>
+              <button class="btn btn-primary" type="submit">Register Account</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card" id="profile-card">
+          <h2>Current Session Profile</h2>
+          <pre class="code-box" id="profile-output">Sign in to load your profile from GET /auth/me.</pre>
+        </div>
+      </section>
+
+      <!-- TAB: Encrypted Vault -->
+      <section class="tab-panel" id="tab-vault">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Encrypt &amp; Store New Secret</h2>
+            <form id="create-secret-form" class="form">
+              <label>Title (searchable — do not put secrets in title)
+                <input type="text" id="secret-title" required maxlength="200" placeholder="AWS Backup Note" />
+              </label>
+              <label>Description (optional)
+                <input type="text" id="secret-desc" maxlength="500" placeholder="Production recovery note" />
+              </label>
+              <label>Secret Plaintext (encrypted with AES-256-GCM before DB save)
+                <textarea id="secret-plaintext" required rows="3" maxlength="10000" placeholder="Enter sensitive data to encrypt…"></textarea>
+              </label>
+              <button class="btn btn-primary" type="submit">Encrypt &amp; Save</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Safe Parameterized Search (SQLi Defense Demo)</h2>
+            <form id="search-secret-form" class="form">
+              <label>Search Query (<code>GET /secrets/search?q=…</code>)
+                <input type="text" id="search-query" required maxlength="100" placeholder="Search title or try an SQLi payload…" />
+              </label>
+              <div class="btn-row">
+                <button class="btn btn-primary" type="submit">Search Safely</button>
+                <button class="btn btn-secondary" id="clear-search-btn" type="button">Show All</button>
+              </div>
+            </form>
+            <div class="sqli-presets">
+              <span class="muted">Try SQLi payloads:</span>
+              <button class="chip" data-payload="' OR '1'='1" type="button">' OR '1'='1</button>
+              <button class="chip" data-payload="'; DROP TABLE secrets; --" type="button">'; DROP TABLE secrets; --</button>
+              <button class="chip" data-payload="%%%%" type="button">%%%%</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>My Encrypted Secrets</h2>
+            <button class="btn btn-ghost btn-sm" id="refresh-secrets-btn" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Description</th>
+                  <th>Version</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="secrets-tbody">
+                <tr><td colspan="5" class="muted center">Sign in to view your encrypted secrets.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card hidden" id="decrypted-card">
+          <div class="card-head">
+            <h2 id="decrypted-title">Decrypted Secret</h2>
+            <button class="btn btn-ghost btn-sm" id="close-decrypted-btn" type="button">Hide</button>
+          </div>
+          <p class="muted" id="decrypted-meta"></p>
+          <pre class="code-box secret-box" id="decrypted-plaintext"></pre>
+        </div>
+      </section>
+
+      <!-- TAB: Capability Sharing -->
+      <section class="tab-panel" id="tab-sharing">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Issue Temporary Capability Code</h2>
+            <form id="create-cap-form" class="form">
+              <label>Select Secret
+                <select id="cap-secret-id" required>
+                  <option value="">Sign in and create a secret first</option>
+                </select>
+              </label>
+              <div class="grid-2-tight">
+                <label>Expires In (minutes)
+                  <input type="number" id="cap-ttl" min="1" max="10080" value="15" required />
+                </label>
+                <label>Max Uses (blank = unlimited)
+                  <input type="number" id="cap-max-uses" min="1" max="100" value="1" />
+                </label>
+              </div>
+              <button class="btn btn-primary" type="submit">Generate Capability Code</button>
+            </form>
+
+            <div class="one-time-box hidden" id="new-cap-box">
+              <strong>Copy this code now — shown only once!</strong>
+              <p class="muted">Only its SHA-256 hash is stored in PostgreSQL.</p>
+              <pre class="code-box" id="new-cap-code"></pre>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Redeem Capability Code (No Login Needed)</h2>
+            <form id="redeem-cap-form" class="form">
+              <label>Capability Code (sent via <code>POST /shared/redeem</code> body)
+                <input type="text" id="redeem-code" required minlength="20" maxlength="200" placeholder="Paste capability code…" />
+              </label>
+              <button class="btn btn-primary" type="submit">Redeem Shared Secret</button>
+            </form>
+            <div class="hidden" id="redeem-result-wrap">
+              <h3>Shared Secret Payload</h3>
+              <p class="muted" id="redeem-meta"></p>
+              <pre class="code-box secret-box" id="redeem-output"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Issued Capabilities for Selected Secret</h2>
+            <button class="btn btn-ghost btn-sm" id="refresh-caps-btn" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Permission</th>
+                  <th>Uses</th>
+                  <th>Expires</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="caps-tbody">
+                <tr><td colspan="5" class="muted center">Select a secret above to inspect its capability codes.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: Audit Logs -->
+      <section class="tab-panel" id="tab-audit">
+        <div class="card">
+          <div class="card-head">
+            <h2>Security Audit Trail (<code>GET /audit-logs</code>)</h2>
+            <button class="btn btn-ghost btn-sm" id="refresh-audit-btn" type="button">Refresh</button>
+          </div>
+          <p class="muted">Tracks logins, secret operations, sharing, and denied unauthorized access attempts without ever recording passwords, tokens, or plaintext.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Action</th>
+                  <th>Outcome</th>
+                  <th>Resource</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody">
+                <tr><td colspan="5" class="muted center">Sign in to inspect your security audit events.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

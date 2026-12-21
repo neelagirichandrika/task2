@@ -445,3 +445,18 @@ def test_rate_limiter_blocks_burst_login_attempts(client: TestClient) -> None:
         assert blocked.status_code == 429
     finally:
         rate_limiter.max_requests = original_max
+
+
+def test_dashboard_ui_served_with_strict_csp(client: TestClient) -> None:
+    res = client.get("/")
+    assert res.status_code == 200
+    assert "text/html" in res.headers["content-type"]
+    assert "SecureVault" in res.text
+    assert "script-src 'self'" in res.headers["content-security-policy"]
+    assert "frame-ancestors 'none'" in res.headers["content-security-policy"]
+    assert res.headers["x-frame-options"] == "DENY"
+
+    js_res = client.get("/static/app.js")
+    assert js_res.status_code == 200
+    css_res = client.get("/static/styles.css")
+    assert css_res.status_code == 200
